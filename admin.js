@@ -5,12 +5,22 @@ const fmt = iso => new Date(iso).toLocaleString("ru-RU", {day:"numeric", month:"
 let token = sessionStorage.getItem("tk") || "";
 
 function say(t, ok){ $("msg").className = "note " + (ok ? "ok" : "err"); $("msg").textContent = t; window.scrollTo(0, 0); }
-function api(path, o = {}){
-  return fetch(SUPABASE_URL + path, {...o, headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json", ...(token ? {Authorization:"Bearer " + token} : {}), ...(o.headers || {})}});
+async function refresh(){   // тихо обновляем вход, когда он истёк (раз в час)
+  const rt = sessionStorage.getItem("rt"); if (!rt) return false;
+  const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {method:"POST", headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json"}, body:JSON.stringify({refresh_token:rt})});
+  if (!r.ok) return false;
+  const j = await r.json(); token = j.access_token;
+  sessionStorage.setItem("tk", token); sessionStorage.setItem("rt", j.refresh_token); return true;
+}
+async function api(path, o = {}){
+  const go = () => fetch(SUPABASE_URL + path, {...o, headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json", ...(token ? {Authorization:"Bearer " + token} : {}), ...(o.headers || {})}});
+  let r = await go();
+  if (r.status === 401 && await refresh()) r = await go();
+  return r;
 }
 async function fail(r){
-  if (r.status === 401) { token = ""; sessionStorage.removeItem("tk"); location.reload(); return; }
-  let t = ""; try { const j = await r.json(); t = j.message || j.hint || ""; } catch (e) {}
+  let t = ""; try { const j = await r.json(); t = [j.message, j.details, j.hint, j.code].filter(Boolean).join(" | "); } catch (e) {}
+  if (r.status === 401) { token = ""; sessionStorage.clear(); $("login").hidden = false; $("panel").hidden = true; $("lmsg").textContent = "Сессия истекла, войди снова."; return; }
   say("Ошибка " + r.status + ". " + t, false);
 }
 
@@ -20,7 +30,7 @@ $("login").onsubmit = async e => {
   const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", {method:"POST", headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json"}, body:JSON.stringify({email:$("em").value, password:$("pw").value})});
   const j = await r.json();
   if (!r.ok) { $("lmsg").textContent = "Не удалось войти: " + (j.error_description || j.msg || r.status); return; }
-  token = j.access_token; sessionStorage.setItem("tk", token); show();
+  token = j.access_token; sessionStorage.setItem("tk", token); sessionStorage.setItem("rt", j.refresh_token); show();
 };
 
 function partEl(){
@@ -93,7 +103,7 @@ async function loadList(){
     const past = new Date(m.kickoff) < new Date();
     return `<div class="match" data-id="${m.id}"><div class="meta">Тур ${m.round}, ${fmt(m.kickoff)}</div>
       <div class="teams">${m.home} – ${m.away}${m.result ? " " + m.result : ""}</div>
-      <div class="row">${!m.result && past ? '<input class="sc" placeholder="счёт 2-1" size="7"><button data-act="res">Сохранить счёт</button>' : ""}
+      <div class="row">${!m.result ? '<input class="sc" placeholder="счёт 2-1" size="7"><button data-act="res">Сохранить счёт</button>' + (past ? "" : " <span class='meta'>матч ещё не начался</span>") : ""}
       ${!past ? '<button class="delp" data-act="del">Удалить (до начала)</button>' : ""}
       <input class="im" type="file" accept="image/*" multiple><button data-act="img">Заменить скриншоты</button></div></div>`;
   }).join("") || "<p>Матчей пока нет.</p>";
@@ -102,7 +112,7 @@ $("list").onclick = async e => {
   const act = e.target.dataset.act; if (!act) return;
   const row = e.target.closest(".match"), id = row.dataset.id; let r;
   if (act === "res") {
-    const v = row.querySelector(".sc").value.trim();
+    const v = row.querySelector(".sc").value.replace(/\s+/g, "").replace(/[:–—]/g, "-");
     if (!/^\d+-\d+$/.test(v)) { say("Счёт в формате 2-1.", false); return; }
     r = await api("/rest/v1/matches?id=eq." + id, {method:"PATCH", body:JSON.stringify({result:v}), headers:{Prefer:"return=minimal"}});
   } else if (act === "del") {
