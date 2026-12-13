@@ -26,6 +26,7 @@ const valid = m => new Date(m.madeAt) < new Date(m.date);   // прогноз с
 function evalPick(m, p){            // "win" | "lose" | "push" (возврат)
   const [h, a] = m.result.split("-").map(Number);
   if (p.t === "1x2") return (h > a ? "1" : h < a ? "2" : "X") === p.v ? "win" : "lose";
+  if (p.t === "dc") return p.v.includes(h > a ? "1" : h < a ? "2" : "X") ? "win" : "lose";
   if (p.t === "combo") {
     const r = p.legs.map(l => evalPick(m, l));
     return r.includes("lose") ? "lose" : r.every(x => x === "push") ? "push" : "win";
@@ -40,13 +41,14 @@ const tn = (m, p) => p.team === "home" ? m.home : m.away;
 function label(m, p){
   const ov = p.v === "over" ? "больше" : "меньше";
   if (p.t === "1x2") return NAMES[p.v];
+  if (p.t === "dc") return "Двойной шанс " + p.v;
   if (p.t === "combo") return p.legs.map(l => label(m, l)).join(" и ");
   if (p.t === "btts") return "Обе команды забьют: " + (p.v === "yes" ? "да" : "нет");
   if (p.t === "total") return `Тотал ${ov} ${p.line}`;
   if (p.t === "itotal") return `Инд. тотал ${tn(m, p)} ${ov} ${p.line}`;
   return `Фора ${tn(m, p)} ${p.line > 0 ? "+" : ""}${p.line}`;
 }
-const code = p => p.t === "combo" ? p.legs.map(code).join("+") : p.t === "1x2" ? p.v : p.t === "btts" ? "ОЗ" : p.t === "hcp" ? "Ф" : (p.t === "total" ? "Т" : "ИТ") + (p.v === "over" ? "Б" : "М");
+const code = p => p.t === "combo" ? p.legs.map(code).join("+") : p.t === "1x2" || p.t === "dc" ? p.v : p.t === "btts" ? "ОЗ" : p.t === "hcp" ? "Ф" : (p.t === "total" ? "Т" : "ИТ") + (p.v === "over" ? "Б" : "М");
 
 function results(){                 // все засчитанные прогнозы с итогом
   return MATCHES.filter(m => m.result && valid(m)).flatMap(m => m.picks.map(p => ({m, p, r: evalPick(m, p)})));

@@ -35,12 +35,12 @@ $("login").onsubmit = async e => {
 
 function partEl(){
   const d = document.createElement("div"); d.className = "part";
-  d.innerHTML = `<select class="pt"><option value="1x2">Исход</option><option value="btts">Обе забьют</option><option value="total">Тотал</option><option value="itotal">Инд. тотал</option><option value="hcp">Фора</option></select>
+  d.innerHTML = `<select class="pt"><option value="1x2">Исход</option><option value="dc">Двойной шанс</option><option value="btts">Обе забьют</option><option value="total">Тотал</option><option value="itotal">Инд. тотал</option><option value="hcp">Фора</option></select>
     <select class="pv"></select><select class="pm"><option value="home">хозяева</option><option value="away">гости</option></select>
     <input class="pl" type="number" step="0.5" placeholder="цифра" style="width:100px"><button type="button" class="x">✕</button>`;
   const sync = () => {
     const t = d.querySelector(".pt").value, v = d.querySelector(".pv");
-    v.innerHTML = opts(t === "1x2" ? [["1","Победа хозяев"],["X","Ничья"],["2","Победа гостей"]] : t === "btts" ? [["yes","Да"],["no","Нет"]] : [["over","Больше"],["under","Меньше"]]);
+    v.innerHTML = opts(t === "1x2" ? [["1","Победа хозяев"],["X","Ничья"],["2","Победа гостей"]] : t === "dc" ? [["1X","1X: хозяева не проиграют"],["12","12: ничьей не будет"],["X2","X2: гости не проиграют"]] : t === "btts" ? [["yes","Да"],["no","Нет"]] : [["over","Больше"],["under","Меньше"]]);
     v.hidden = t === "hcp";
     d.querySelector(".pm").hidden = !(t === "itotal" || t === "hcp");
     d.querySelector(".pl").hidden = !(t === "total" || t === "itotal" || t === "hcp");
