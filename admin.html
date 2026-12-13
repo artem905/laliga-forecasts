@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Админка: Pronóstico</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><a class="logo" href="index.html">Pronóstico</a><nav><a href="index.html">На сайт</a></nav></header>
+<main>
+  <h1>Админка</h1>
+  <p id="msg" class="note"></p>
+  <form id="login">
+    <div class="row"><input id="em" type="email" placeholder="Почта" required autocomplete="username"><input id="pw" type="password" placeholder="Пароль" required autocomplete="current-password"><button>Войти</button></div>
+    <p id="lmsg" class="err"></p>
+  </form>
+  <div id="panel" hidden>
+    <h2>Новый прогноз</h2>
+    <form id="newForm">
+      <div class="row">
+        <input id="nr" type="number" min="1" max="38" placeholder="Тур" required style="width:90px">
+        <select id="nh" required></select><select id="na" required></select>
+        <input id="nk" type="datetime-local" required title="Начало матча по времени твоего устройства">
+      </div>
+      <div id="picks"></div>
+      <div class="row"><button type="button" id="addPick">+ Прогноз</button></div>
+      <label>Скриншоты (необязательно): <input id="nf" type="file" accept="image/*" multiple></label>
+      <div class="row" style="margin-top:1rem"><button>Сохранить прогноз</button></div>
+    </form>
+    <h2>Матчи</h2>
+    <div id="list"></div>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
